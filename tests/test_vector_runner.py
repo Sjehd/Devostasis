@@ -303,3 +303,47 @@ def test_an_exactly_empty_metric_delta_is_still_a_statement():
     }
     vector = parse(kind="delta", given=comparison, expect={"vitals": {"clutter": {"transition_class": "UNCHANGED", "metric_deltas": []}}})
     assert vector.kind == "delta"
+
+@pytest.mark.parametrize(
+    "expected, actual",
+    [
+        (True, 1),
+        (False, 0),
+        (1, True),
+        (0, False),
+        (True, 1.0),
+        (0.0, False),
+        ({"attempt": True}, {"attempt": 1}),
+        (
+            [{"attempt": True, "state": "VERIFY_PASS"}],
+            [{"attempt": 1, "state": "VERIFY_PASS"}],
+        ),
+        ({"x": [0]}, {"x": [False]}),
+        ([True, False], [1, 0]),
+    ],
+)
+def test_vector_equality_distinguishes_json_booleans_from_numbers(expected, actual):
+    failures = []
+    vectors._check_equal("value", expected, actual, failures)
+    assert failures
+
+
+@pytest.mark.parametrize(
+    "expected, actual",
+    [
+        (1, 1.0),
+        (0.0, -0.0),
+        (True, True),
+        (False, False),
+        (None, None),
+        ({"a": 1, "b": [True]}, {"b": [True], "a": 1.0}),
+        ([], []),
+        ({}, {}),
+        ([1, 2], [1.0, 2.0]),
+    ],
+)
+def test_vector_equality_preserves_valid_json_value_comparisons(expected, actual):
+    failures = []
+    vectors._check_equal("value", expected, actual, failures)
+    assert failures == []
+
